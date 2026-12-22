@@ -11,8 +11,8 @@
 name: Build OpenWrt
 
 env:
-  REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-6.6
-  REPO_BRANCH: openwrt-24.10-6.6
+  REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-mtwifi
+  REPO_BRANCH: openwrt-25.12-flowoffload-mtwifi
   TZ: Asia/Shanghai
 
 on:
@@ -51,7 +51,7 @@ jobs:
         echo "upstream=$(git -C source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         echo "stamp=$(date +%Y%m%d)-r${{ github.run_number }}" >> "$GITHUB_OUTPUT"
         if [ -f feeds.conf.default ]; then cp feeds.conf.default source/; fi
-        (cd source && bash ../diy-part1.sh)
+        (cd source && bash ../diy/diy-part1.sh)
         python3 .github/scripts/lock-feeds.py source/feeds.conf.default > feeds.lock
         cat feeds.lock
     - uses: actions/upload-artifact@v7.0.2
@@ -133,7 +133,7 @@ jobs:
           cp 360t7.config openwrt/.config
         fi
         cd openwrt
-        bash "$GITHUB_WORKSPACE/diy-part2.sh"
+        bash "$GITHUB_WORKSPACE/diy/diy-part2.sh"
 
     - name: SSH connection to Actions
       uses: owenthereal/action-upterm@v1.16.0
