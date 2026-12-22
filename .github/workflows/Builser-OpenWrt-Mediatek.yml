@@ -1,4 +1,4 @@
-name: Builser-istoreos-24.10.8-X86_64
+name: Builser-istoreos-24.10.8-360T7
 
 on:
   repository_dispatch:
