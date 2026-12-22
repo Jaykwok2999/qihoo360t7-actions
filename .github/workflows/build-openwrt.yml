@@ -12,7 +12,7 @@ name: Build OpenWrt
 
 env:
   REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-mtwifi
-  REPO_BRANCH: openwrt-25.12-flowoffload-mtwifi
+  REPO_BRANCH: mt798x-mt799x-6.6-mtwifi
   TZ: Asia/Shanghai
 
 on:
