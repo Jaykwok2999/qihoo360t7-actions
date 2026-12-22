@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
 
 env:
-  REPO_URL: https://github.com/istoreos/istoreos.git
-  REPO_BRANCH: istoreos-24.10
+  REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-mtwifi.git
+  REPO_BRANCH: mt798x-mt799x-6.6-mtwifi
   CONFIG_FILE: configs/qihoo_360t7-OpenWrt.config
   DIY_SCRIPT: diy/diy-OpenWrt.sh
   CLASH_KERNEL: amd64
