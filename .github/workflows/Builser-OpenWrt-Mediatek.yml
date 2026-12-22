@@ -1,170 +1,316 @@
-name: Builser-OpenWrt-Mediatek-qihoo_360t7
+name: Builser-istoreos-24.10.8-X86_64
 
 on:
   repository_dispatch:
   workflow_dispatch:
 
 env:
-  REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-6.6
-  REPO_BRANCH: openwrt-24.10-6.6
-  FEEDS_CONF: feeds.conf.default
-  CONFIG_FILE: configs/2410-6.6-360t7-passwall-sing-box.config
-  DIY_P1_SH: diy/diy-part1.sh
-  DIY_P2_SH: diy/2410-6.6-diy-part2-6-1-pw.sh
-  RELEASE_FILE: diy/2410-6.6-pw-release.txt  
+  REPO_URL: https://github.com/istoreos/istoreos.git
+  REPO_BRANCH: istoreos-24.10
+  CONFIG_FILE: configs/x86_64.config
+  DIY_SCRIPT: diy/diy-istoreos.sh
+  CLASH_KERNEL: amd64
+  CACHE_TOOLCHAIN: true
   UPLOAD_BIN_DIR: false
-  UPLOAD_FIRMWARE: true
-  UPLOAD_RELEASE: true
+  FIRMWARE_RELEASE: true
   TZ: Asia/Shanghai
 
 jobs:
-  build:
+  Build:
     runs-on: ubuntu-22.04
 
     steps:
-    - name: Checkout
-      uses: actions/checkout@main
+    - name: 检查服务器性能
+      run: |
+        echo "警告⚠"
+        echo "分配的服务器性能有限，若选择的插件过多，务必注意CPU性能！"
+        echo -e "已知CPU型号(降序): 7763，8370C，8272CL，8171M，E5-2673\n"
+        echo "--------------------------CPU信息--------------------------"
+        echo "CPU物理数量: $(cat /proc/cpuinfo | grep "physical id" | sort | uniq | wc -l)"
+        echo "CPU核心数量: $(nproc)"
+        echo -e "CPU型号信息:$(cat /proc/cpuinfo | grep -m1 name | awk -F: '{print $2}')\n"
+        echo "--------------------------内存信息--------------------------"
+        echo "已安装内存详细信息:"
+        echo -e "$(sudo lshw -short -C memory | grep GiB)\n"
+        echo "--------------------------硬盘信息--------------------------"
+        echo "硬盘数量: $(ls /dev/sd* | grep -v [1-9] | wc -l)" && df -hT
 
-    - name: Initialization environment
+    - name: 初始化环境
       env:
         DEBIAN_FRONTEND: noninteractive
       run: |
-        sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-        sudo docker image prune --all --force
-        sudo -E apt-get -qq update
-        sudo -E apt-get -qq install ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-        sudo -E apt-get -qq autoremove --purge
-        sudo -E apt-get -qq clean
-        sudo timedatectl set-timezone "$TZ"
-        sudo mkdir -p /workdir
-        sudo chown $USER:$GROUPS /workdir
+        sudo timedatectl set-timezone "Asia/Shanghai"
+        sudo -E apt-get update -y
+        sudo -E apt-get install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libreadline-dev libssl-dev libtool lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pyelftools libpython3-dev qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libfuse-dev python3-setuptools g++ file clang nano genisoimage
+        pip install aligo
+        sudo -E apt-get clean
+        git config --global user.name 'GitHub Actions' && git config --global user.email 'noreply@github.com'
+        df -h
 
-    - name: Clone source code
-      working-directory: /workdir
+    - name: 合并磁盘
+      uses: easimon/maximize-build-space@master
+      with:
+        swap-size-mb: 1024
+        temp-reserve-mb: 100
+        root-reserve-mb: 1024
+
+    - name: 结续
+      uses: actions/checkout@main
+
+    - name: 克隆源代码
       run: |
-        df -hT $PWD
+        df -hT $GITHUB_WORKSPACE
         git clone $REPO_URL -b $REPO_BRANCH openwrt
-        ln -sf /workdir/openwrt $GITHUB_WORKSPACE/openwrt
-
-    - name: Load custom feeds
-      run: |
-        [ -e $FEEDS_CONF ] && mv $FEEDS_CONF openwrt/feeds.conf.default
-        chmod +x $DIY_P1_SH
         cd openwrt
-        $GITHUB_WORKSPACE/$DIY_P1_SH
+        echo "DATE=$(date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_ENV
+        echo $(date +"%Y%m%d%H") > version
+        echo "OPENWRT_PATH=$PWD" >> $GITHUB_ENV
 
-    - name: Update feeds
+    - name: 生成变量
       run: |
-         cd openwrt
-         ./scripts/feeds update -a
-         rm -rf feeds/packages/lang/golang
-         git clone https://github.com/kenzok8/golang -b 1.25 feeds/packages/lang/golang
+        cp $CONFIG_FILE $OPENWRT_PATH/.config
+        cd $OPENWRT_PATH
+        make defconfig > /dev/null 2>&1
+        SOURCE_REPO="$(echo $REPO_URL | awk -F '/' '{print $(NF)}')"
+        echo "SOURCE_REPO=$SOURCE_REPO" >> $GITHUB_ENV
+        DEVICE_TARGET=$(cat .config | grep CONFIG_TARGET_BOARD | awk -F '"' '{print $2}')
+        echo "DEVICE_TARGET=$DEVICE_TARGET" >> $GITHUB_ENV
+        DEVICE_SUBTARGET=$(cat .config | grep CONFIG_TARGET_SUBTARGET | awk -F '"' '{print $2}')
+        echo "DEVICE_SUBTARGET=$DEVICE_SUBTARGET" >> $GITHUB_ENV
+        echo "FIRMWARE_TAG=$(date +"%Y%m%d")" >> $GITHUB_ENV
 
+    - name: 缓存工具链
+      if: env.CACHE_TOOLCHAIN == 'true'
+      uses: HiGarfield/cachewrtbuild@main
+      with:
+        ccache: false
+        mixkey: ${{ env.SOURCE_REPO }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.FIRMWARE_TAG }}-${{ env.DEVICE_SUBTARGET }}
+        prefix: ${{ env.OPENWRT_PATH }}
 
-    - name: Install feeds
+    - name: 安装feeds
       run: |
-        cd openwrt
-        ./scripts/feeds install -a 
-        
-        # 移除 openwrt feeds 自带的核心库
-        rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,v2ray-plugin,xray-plugin,geoview,shadow-tls}
-        git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages package/passwall-packages
+        cd $OPENWRT_PATH
+        sed -i "1isrc-git diskman https://github.com/jjm2473/luci-app-diskman.git;dev\n" feeds.conf.default
+        sed -i "2isrc-git third_party https://github.com/linkease/istore-packages.git;main\n" feeds.conf.default
+        sed -i "3isrc-git jjm2473_apps https://github.com/jjm2473/openwrt-apps.git;main\n" feeds.conf.default        
+        sed -i "4isrc-git istoreos_ipk https://github.com/Jaykwok2999/istoreos-ipk.git;main\n" feeds.conf.default        
+        sed -i "5isrc-git theme_linkease https://github.com/Jaykwok2999/istoreos_linkease.git;main\n" feeds.conf.default        
+        sed -i "6isrc-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main\n" feeds.conf.default        
+        ./scripts/feeds update -a
+        ./scripts/feeds install -a
 
-        # 移除 openwrt feeds 过时的luci版本
-        rm -rf feeds/luci/applications/luci-app-passwall
-        git clone https://github.com/Openwrt-Passwall/openwrt-passwall package/passwall-luci
-        
-         
-    - name: Load custom configuration
+    - name: 加载自定义配置
       run: |
-        # [ -e files ] && mv files openwrt/files
-        [ -e $CONFIG_FILE ] && mv $CONFIG_FILE openwrt/.config
-        chmod +x $DIY_P2_SH
-        cd openwrt
-        $GITHUB_WORKSPACE/$DIY_P2_SH
+        [ -e files ] && mv files $OPENWRT_PATH/files
+        [ -e $CONFIG_FILE ] && mv $CONFIG_FILE $OPENWRT_PATH/.config
+        chmod +x $GITHUB_WORKSPACE/scripts/*.sh
+        chmod +x $DIY_SCRIPT
+        cd $OPENWRT_PATH
+        $GITHUB_WORKSPACE/$DIY_SCRIPT
+        $GITHUB_WORKSPACE/scripts/preset-clash-core.sh $CLASH_KERNEL
 
-    - name: Download package
-      id: package
+    - name: 下载软件包
       run: |
-        cd openwrt
+        cd $OPENWRT_PATH
         make defconfig
         make download -j8
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
 
-    - name: Compile the firmware
+    - name: 编译固件
       id: compile
       run: |
-        cd openwrt
+        cd $OPENWRT_PATH
         echo -e "$(nproc) thread compile"
         make -j$(nproc) || make -j1 || make -j1 V=s
         echo "status=success" >> $GITHUB_OUTPUT
-        grep '^CONFIG_TARGET.*DEVICE.*=y' .config | sed -r 's/.*DEVICE_(.*)=y/\1/' > DEVICE_NAME
-        [ -s DEVICE_NAME ] && echo "DEVICE_NAME=_$(cat DEVICE_NAME)" >> $GITHUB_ENV
-        echo "FILE_DATE=_$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
+        echo "FILE_DATE=$(date +"%Y.%m.%d")" >> $GITHUB_ENV
 
-
-    - name: Check space usage
+    - name: 检查空间使用情况
       if: (!cancelled())
       run: df -hT
 
-    - name: Upload bin directory
-      uses: actions/upload-artifact@main
+    - name: 上传文件夹目录
       if: steps.compile.outputs.status == 'success' && env.UPLOAD_BIN_DIR == 'true'
-      with:
-        name: OpenWrt_bin${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
-        path: openwrt/bin
-
-    - name: Organize files
-      id: organize
-      if: env.UPLOAD_FIRMWARE == 'true' && !cancelled()
-      run: |
-        cd openwrt/bin/targets/*/*
-        rm -rf packages
-        echo "FIRMWARE=$PWD" >> $GITHUB_ENV
-        echo "status=success" >> $GITHUB_OUTPUT
-
-    - name: Upload firmware directory
       uses: actions/upload-artifact@main
-      if: steps.organize.outputs.status == 'success' && !cancelled()
       with:
-        name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
-        path: ${{ env.FIRMWARE }}
+        name: ${{ env.SOURCE_REPO }}-bin-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-${{ env.FIRMWARE_TAG }}
+        path: ${{ env.OPENWRT_PATH }}/bin
 
-    - name: Generate release tag
-      id: tag
-      if: env.UPLOAD_RELEASE == 'true' && !cancelled()
+    - name: 整理文件
+      if: steps.compile.outputs.status == 'success'
       run: |
-        echo "release_tag=$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
-        touch "${RELEASE_FILE}"
+        cd $OPENWRT_PATH/bin/targets/*/*
+        mv istoreos-x86-64-generic-squashfs-combined-efi.img.gz istoreos-24.10.8-$(date +"%Y%m%d%H")-x86-64-squashfs-combined-efi.img.gz
+        mv istoreos-x86-64-generic-squashfs-combined.img.gz istoreos-24.10.8-$(date +"%Y%m%d%H")-x86-64-squashfs-combined.img.gz
+        cat sha256sums
+        cp $OPENWRT_PATH/.config build.config
+        mv -f $OPENWRT_PATH/bin/packages/*/*/*.ipk packages
+        echo "KERNEL=$(cat *.manifest | grep ^kernel | cut -d- -f2 | tr -d ' ')" >> $GITHUB_ENV
+        echo "FIRMWARE_PATH=$PWD" >> $GITHUB_ENV
+        tar -zcf Packages.tar.gz packages
+        rm -rf feeds.buildinfo version.buildinfo build.config istoreos-x86-64-generic.manifest istoreos-x86-64-generic-squashfs-rootfs.img.gz istoreos-x86-64-generic-kernel.bin config.buildinfo
 
-        if [ "${UPLOAD_GOFILE}" = "true" ] && [ -n "${{ steps.gofile.outputs.url }}" ]; then
-          echo "{U+0001F517} [GoFile](${{ steps.gofile.outputs.url }})" >> "${RELEASE_FILE}"
-        fi
+    - name: 将固件上传到 Artifact
+      if: steps.compile.outputs.status == 'success' && env.FIRMWARE_RELEASE != 'true'
+      uses: actions/upload-artifact@main
+      with:
+        name: ${{ env.SOURCE_REPO }}-firmware-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-${{ env.FIRMWARE_VERSION }}-${{ env.FILE_DATE }}
+        path: ${{ env.FIRMWARE_PATH }}
 
-        echo "status=success" >> $GITHUB_OUTPUT
+    - name: 上传固件以发布Release
+      if: steps.compile.outputs.status == 'success' && env.FIRMWARE_RELEASE == 'true'
+      uses: ncipollo/release-action@v1
+      with:
+        name: istoreos-24.10.8 for ${{ env.DATE }}
+        allowUpdates: true
+        tag: ${{ env.FIRMWARE_TAG }}
+        token: ${{ secrets.GITHUB_TOKEN }}
+        artifacts: ${{ env.FIRMWARE_PATH }}/*
+        body: |
+          ### 📒 固件信息
+          💻 平台架构: ${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}
+          📂 固件源码: ${{ env.REPO_URL }}
+          🌳 源码分支: ${{ env.REPO_BRANCH }}
+          🚀 内核版本: ${{ env.KERNEL }}
+          🌐 默认地址: 192.168.2.1
+          👤 用户名: root
+          🔒 默认密码: password
+
+  generate-ota-json:
+    name: 生成OTA升级文件
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     
-    - name: Upload firmware to release
-      uses: softprops/action-gh-release@v2
-      if: steps.tag.outputs.status == 'success' && !cancelled()
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        tag_name: ${{ steps.tag.outputs.release_tag }}
-        body_path: ${{ env.RELEASE_FILE }}
-        files: ${{ env.FIRMWARE }}/*
+    steps:
+      - name: 检出主分支
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
 
-    - name: Delete workflow runs
-      uses: Mattraks/delete-workflow-runs@main
-      with:
-        retain_days: 0
-        keep_minimum_runs: 2
+      - name: 获取最近5个固件
+        id: get_releases
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const { promisify } = require('util');
+            const stream = require('stream');
+            const pipeline = promisify(stream.pipeline);
+            try {
+              // 1. 获取最近5个发布（分页处理）
+              const releases = await github.paginate(
+                github.rest.repos.listReleases,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  per_page: 5,  // 只获取最新5个
+                  request: { timeout: 15000 }
+                }
+              );
+              if (releases.length === 0) {
+                throw new Error('仓库中没有发布版本');
+              }
+              console.log(`📦 共获取 ${releases.length} 个发布`);
+              // 2. 处理每个发布的固件
+              const processAsset = async (release, asset) => {
+                console.log(`⏳ 处理 ${release.tag_name} 的 ${asset.name}`);
+                
+                // 流式下载计算SHA256
+                const hash = crypto.createHash('sha256');
+                const response = await fetch(asset.browser_download_url);
+                await pipeline(response.body, hash);
+                
+                const workflowRun = await github.rest.actions.getWorkflowRun({
+                 owner: context.repo.owner,
+                 repo: context.repo.repo,
+                 run_id: process.env.GITHUB_RUN_ID,
+                });
+                
+               const workflowStartTime = workflowRun.data.run_started_at;
+               const buildDate1 = Math.floor(new Date(workflowStartTime).getTime() / 1000);    
+               
+                return {
+                  x86_64: release.tag_name,
+                  //build_date: Math.floor(new Date(release.published_at).getTime() / 1000),
+                  build_date: String(buildDate1),
 
-    - name: Remove old Releases
-      uses: dev-drprasad/delete-older-releases@master
-      if: env.UPLOAD_RELEASE == 'true' && !cancelled()
-      with:
-        keep_latest: 12
-        delete_tags: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  filename: asset.name,
+                  size: asset.size,
+                  sha256sum: hash.digest('hex'),
+                  url: asset.browser_download_url.replace(
+                    'github.com', 
+                    'pro.sos07.eu.org/https://github.com'  // 代理替换
+                  ),
+                  release_url: release.html_url
+                };
+              };
+              // 3. 并行处理所有有效固件
+              const allFirmwares = [];
+              for (const release of releases) {
+                const validAssets = release.assets.filter(a => 
+                  a.name.toLowerCase().includes('istoreos') && 
+                  /combined.*efi\.img\.gz$/i.test(a.name)
+                );
+                if (validAssets.length === 0) {
+                  console.warn(`⚠️ ${release.tag_name} 无有效固件`);
+                  continue;
+                }
+                for (const asset of validAssets) {
+                  allFirmwares.push(await processAsset(release, asset));
+                }
+              }
+              if (allFirmwares.length === 0) {
+                throw new Error('所有发布中均未找到有效固件');
+              }
+              // 4. 按构建日期降序排序
+              const sortedFirmwares = allFirmwares.sort((a, b) => b.build_date - a.build_date);
+              console.log(`✅ 共处理 ${sortedFirmwares.length} 个有效固件`);
+              // 5. 生成元数据
+              const metadata = {
+                //updated_at: new Date().toISOString(),
+                x86_64: sortedFirmwares.slice(0, 1),  // 确保最多5个
+                count: sortedFirmwares.length
+              };
+              // 保存文件
+              fs.mkdirSync('tmp-api', { recursive: true });
+              fs.writeFileSync('tmp-api/fw.json', JSON.stringify(metadata, null, 2));
+              
+              // 设置输出
+              core.setOutput('latest_version', sortedFirmwares[0].version);
+              core.setOutput('total_firmwares', sortedFirmwares.length);
+              return metadata;
+            } catch (error) {
+              core.setFailed(`处理失败: ${error.message}`);
+              process.exit(1);
+            }
+      - name: 更新API分支
+        run: |
+          # 配置Git
+          git config --global user.name "OTA Updater"
+          git config --global user.email "ota@users.noreply.github.com"
+          
+          # 检出api分支
+          git fetch origin api
+          git checkout api
+          
+          # 更新文件
+          mkdir -p tmp-api
+          cp -fv tmp-api/fw.json .
+          
+          # 提交变更
+          if ! git diff --quiet --exit-code; then
+            git add fw.json
+            git commit -m "更新固件列表: ${{ steps.get_releases.outputs.latest_version }}等${{ steps.get_releases.outputs.total_firmwares }}个版本"
+            git push origin api
+            echo "✅ 已更新api分支"
+          else
+            echo "⚠️ 无变更需要提交"
+          fi
+      - name: 清理
+        run: rm -rf tmp-api
