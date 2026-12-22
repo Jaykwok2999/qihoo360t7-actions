@@ -119,7 +119,7 @@ rm -rf feeds/packages/lang/golang
 git clone https://github.com/sbwml/packages_lang_golang -b 26.x feeds/packages/lang/golang
 
 # SSRP & Passwall
-git_sparse_clone main https://github.com/kiddin9/kwrt-packages luci-app-passwall
+git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
 cp -af feeds/istoreos_ipk/patch/un.svg package/luci-app-passwall/root/www/luci-static/passwall/flags/
 
 # NTP
@@ -158,9 +158,9 @@ date=`date +%m.%d.%Y`
 sed -i -e "/\(# \)\?REVISION:=/c\REVISION:=$date" -e '/VERSION_CODE:=/c\VERSION_CODE:=$(REVISION)' include/version.mk
 
 # 更改 banner
-rm -rf package/base-files/files/etc/banner
+# rm -rf package/base-files/files/etc/banner
 # cp -af feeds/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
-cp -af feeds/istoreos_ipk/patch/banner package/base-files/files/etc/
+# cp -af feeds/istoreos_ipk/patch/banner package/base-files/files/etc/
 
 PKG_PATH="$GITHUB_WORKSPACE/openwrt/package/"
 
