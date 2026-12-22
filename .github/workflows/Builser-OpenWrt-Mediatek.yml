@@ -1,4 +1,4 @@
-name: Builser-istoreos-24.10.8-360T7
+name: Builser-istoreos-360T7
 
 on:
   repository_dispatch:
@@ -141,8 +141,6 @@ jobs:
       if: steps.compile.outputs.status == 'success'
       run: |
         cd $OPENWRT_PATH/bin/targets/*/*
-        mv istoreos-x86-64-generic-squashfs-combined-efi.img.gz istoreos-24.10.8-$(date +"%Y%m%d%H")-x86-64-squashfs-combined-efi.img.gz
-        mv istoreos-x86-64-generic-squashfs-combined.img.gz istoreos-24.10.8-$(date +"%Y%m%d%H")-x86-64-squashfs-combined.img.gz
         cat sha256sums
         cp $OPENWRT_PATH/.config build.config
         mv -f $OPENWRT_PATH/bin/packages/*/*/*.ipk packages
@@ -162,7 +160,7 @@ jobs:
       if: steps.compile.outputs.status == 'success' && env.FIRMWARE_RELEASE == 'true'
       uses: ncipollo/release-action@v1
       with:
-        name: istoreos-24.10.8 for ${{ env.DATE }}
+        name: istoreos for ${{ env.DATE }}
         allowUpdates: true
         tag: ${{ env.FIRMWARE_TAG }}
         token: ${{ secrets.GITHUB_TOKEN }}
@@ -176,141 +174,3 @@ jobs:
           🌐 默认地址: 192.168.2.1
           👤 用户名: root
           🔒 默认密码: password
-
-  generate-ota-json:
-    name: 生成OTA升级文件
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    
-    steps:
-      - name: 检出主分支
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: main
-
-      - name: 获取最近5个固件
-        id: get_releases
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const crypto = require('crypto');
-            const { promisify } = require('util');
-            const stream = require('stream');
-            const pipeline = promisify(stream.pipeline);
-            try {
-              // 1. 获取最近5个发布（分页处理）
-              const releases = await github.paginate(
-                github.rest.repos.listReleases,
-                {
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  per_page: 5,  // 只获取最新5个
-                  request: { timeout: 15000 }
-                }
-              );
-              if (releases.length === 0) {
-                throw new Error('仓库中没有发布版本');
-              }
-              console.log(`📦 共获取 ${releases.length} 个发布`);
-              // 2. 处理每个发布的固件
-              const processAsset = async (release, asset) => {
-                console.log(`⏳ 处理 ${release.tag_name} 的 ${asset.name}`);
-                
-                // 流式下载计算SHA256
-                const hash = crypto.createHash('sha256');
-                const response = await fetch(asset.browser_download_url);
-                await pipeline(response.body, hash);
-                
-                const workflowRun = await github.rest.actions.getWorkflowRun({
-                 owner: context.repo.owner,
-                 repo: context.repo.repo,
-                 run_id: process.env.GITHUB_RUN_ID,
-                });
-                
-               const workflowStartTime = workflowRun.data.run_started_at;
-               const buildDate1 = Math.floor(new Date(workflowStartTime).getTime() / 1000);    
-               
-                return {
-                  x86_64: release.tag_name,
-                  //build_date: Math.floor(new Date(release.published_at).getTime() / 1000),
-                  build_date: String(buildDate1),
-
-                  filename: asset.name,
-                  size: asset.size,
-                  sha256sum: hash.digest('hex'),
-                  url: asset.browser_download_url.replace(
-                    'github.com', 
-                    'pro.sos07.eu.org/https://github.com'  // 代理替换
-                  ),
-                  release_url: release.html_url
-                };
-              };
-              // 3. 并行处理所有有效固件
-              const allFirmwares = [];
-              for (const release of releases) {
-                const validAssets = release.assets.filter(a => 
-                  a.name.toLowerCase().includes('istoreos') && 
-                  /combined.*efi\.img\.gz$/i.test(a.name)
-                );
-                if (validAssets.length === 0) {
-                  console.warn(`⚠️ ${release.tag_name} 无有效固件`);
-                  continue;
-                }
-                for (const asset of validAssets) {
-                  allFirmwares.push(await processAsset(release, asset));
-                }
-              }
-              if (allFirmwares.length === 0) {
-                throw new Error('所有发布中均未找到有效固件');
-              }
-              // 4. 按构建日期降序排序
-              const sortedFirmwares = allFirmwares.sort((a, b) => b.build_date - a.build_date);
-              console.log(`✅ 共处理 ${sortedFirmwares.length} 个有效固件`);
-              // 5. 生成元数据
-              const metadata = {
-                //updated_at: new Date().toISOString(),
-                x86_64: sortedFirmwares.slice(0, 1),  // 确保最多5个
-                count: sortedFirmwares.length
-              };
-              // 保存文件
-              fs.mkdirSync('tmp-api', { recursive: true });
-              fs.writeFileSync('tmp-api/fw.json', JSON.stringify(metadata, null, 2));
-              
-              // 设置输出
-              core.setOutput('latest_version', sortedFirmwares[0].version);
-              core.setOutput('total_firmwares', sortedFirmwares.length);
-              return metadata;
-            } catch (error) {
-              core.setFailed(`处理失败: ${error.message}`);
-              process.exit(1);
-            }
-      - name: 更新API分支
-        run: |
-          # 配置Git
-          git config --global user.name "OTA Updater"
-          git config --global user.email "ota@users.noreply.github.com"
-          
-          # 检出api分支
-          git fetch origin api
-          git checkout api
-          
-          # 更新文件
-          mkdir -p tmp-api
-          cp -fv tmp-api/fw.json .
-          
-          # 提交变更
-          if ! git diff --quiet --exit-code; then
-            git add fw.json
-            git commit -m "更新固件列表: ${{ steps.get_releases.outputs.latest_version }}等${{ steps.get_releases.outputs.total_firmwares }}个版本"
-            git push origin api
-            echo "✅ 已更新api分支"
-          else
-            echo "⚠️ 无变更需要提交"
-          fi
-      - name: 清理
-        run: rm -rf tmp-api
