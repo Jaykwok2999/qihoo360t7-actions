@@ -59,7 +59,6 @@ jobs:
           git clone https://github.com/jjm2473/openwrt-third openwrt/package/openwrt_third
           git clone https://github.com/linkease/istore openwrt/package/istore
           git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages openwrt/package/passwall_packages
-          git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
 
       - name: Update and install feeds
         working-directory: openwrt
