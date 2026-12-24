@@ -3,6 +3,8 @@
 # Runs after the build config is copied and before "make defconfig".
 set -eu
 
+# 修改WiFi名称
+wget -qO- https://raw.githubusercontent.com/Jaykwok2999/istoreos-ipk/refs/heads/main/patch/diy/360t7/wireless  > files/etc/config/wireless
 
 #修改默认主机名
 sed -i "s/hostname='.*'/hostname='OpenWrt'/g" ./package/base-files/files/bin/config_generate
