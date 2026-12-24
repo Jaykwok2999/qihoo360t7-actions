@@ -53,9 +53,13 @@ jobs:
 
       - name: Add Aurora theme as a local package
         run: |
-          git clone https://github.com/eamonxg/luci-theme-aurora openwrt/package/luci-theme-aurora
-          git -C openwrt/package/luci-theme-aurora checkout "$AURORA_COMMIT"
-          git -C openwrt/package/luci-theme-aurora log -1 --format='Aurora: %h %s'
+          git clone https://github.com/linkease/nas-packages-luci openwrt/package/nas_packages_luci
+          git clone https://github.com/linkease/nas-packages openwrt/package/nas_packages
+          git clone https://github.com/Jaykwok2999/istoreos-ipk openwrt/package/istoreos_ipk
+          git clone https://github.com/jjm2473/openwrt-third openwrt/package/openwrt_third
+          git clone https://github.com/linkease/istore openwrt/package/istore
+          git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages openwrt/package/passwall_packages
+          git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
 
       - name: Update and install feeds
         working-directory: openwrt
@@ -149,3 +153,4 @@ jobs:
           - Default LAN: 192.168.5.1
           - LuCI + Aurora theme, DAWN installed (disabled)
           - 802.11r/k/v ready (configure with 360t7-ap-setup)"
+
