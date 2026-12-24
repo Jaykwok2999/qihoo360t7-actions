@@ -83,8 +83,6 @@ jobs:
             CONFIG_PACKAGE_luci \
             CONFIG_PACKAGE_luci-app-dawn \
             CONFIG_PACKAGE_dawn \
-            CONFIG_PACKAGE_luci-app-quickstart \
-            CONFIG_PACKAGE_luci-theme-argon \
             CONFIG_PACKAGE_kmod-tun \
             CONFIG_PACKAGE_wpad-openssl
           do
