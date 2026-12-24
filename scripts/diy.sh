@@ -78,7 +78,7 @@ echo -e "msgstr \"魔法网络\"" >> feeds/luci/modules/luci-base/po/zh_Hans/bas
 
 # SSRP & Passwall
 #git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
-#cp -af feeds/package/istoreos_ipk/patch/un.svg package/luci-app-passwall/root/www/luci-static/passwall/flags/
+#cp -af package/istoreos_ipk/patch/un.svg package/luci-app-passwall/root/www/luci-static/passwall/flags/
 
 # NTP
 sed -i 's/0.openwrt.pool.ntp.org/ntp1.aliyun.com/g' package/base-files/files/bin/config_generate
@@ -87,20 +87,8 @@ sed -i 's/2.openwrt.pool.ntp.org/time1.cloud.tencent.com/g' package/base-files/f
 sed -i 's/3.openwrt.pool.ntp.org/time2.cloud.tencent.com/g' package/base-files/files/bin/config_generate
 
 
-echo "$(date +"%s")" >version.date
-
-sed -i "s/procd-ujail//" include/target.mk
-
-sed -i "s/^.*vermagic$/\techo '1' > \$(LINUX_DIR)\/.vermagic/" include/kernel-defaults.mk
-
-sed -i "/+= targz/d" include/image.mk
-
-date=`date +%m.%d.%Y`
-sed -i -e "/\(# \)\?REVISION:=/c\REVISION:=$date" -e '/VERSION_CODE:=/c\VERSION_CODE:=$(REVISION)' include/version.mk
-
 # 更改 banner
 rm -rf package/base-files/files/etc/banner
 cp -af package/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
 cp -af package/istoreos_ipk/patch/banner package/base-files/files/etc/
 
-PKG_PATH="$GITHUB_WORKSPACE/openwrt/package/"
