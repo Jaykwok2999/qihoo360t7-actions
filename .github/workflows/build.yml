@@ -68,7 +68,7 @@ jobs:
 
       - name: Apply build config
         run: |
-          cp configs/360t7b.config openwrt/.config
+          cp configs/360t7.config openwrt/.config
           chmod +x scripts/diy.sh
           ( cd openwrt && ../scripts/diy.sh )
           make -C openwrt defconfig
