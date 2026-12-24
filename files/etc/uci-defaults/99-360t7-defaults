@@ -16,7 +16,7 @@ fi
 # Open Wi-Fi network named immortalwrt-360t7 on both bands.
 for s in $(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
 	[ "$(uci -q get wireless.$s.mode)" = "ap" ] || continue
-	uci set wireless.$s.ssid='immortalwrt-360t7'
+	uci set wireless.$s.ssid='OpenWrt_2.4G'
 	uci set wireless.$s.encryption='none'
 	uci set wireless.$s.disabled='0'
 	uci -q delete wireless.$s.key || true
