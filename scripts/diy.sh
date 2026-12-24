@@ -63,7 +63,7 @@ rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2sock
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/modules/luci-base/po/zh_Hans/base.po
-cp -af feeds/istoreos_ipk/patch/zh_Hans/base.po feeds/luci/modules/luci-base/po/zh_Hans/
+#cp -af feeds/package/istoreos_ipk/patch/zh_Hans/base.po feeds/luci/modules/luci-base/po/zh_Hans/
 echo -e "\nmsgid \"Control\"" >> feeds/luci/modules/luci-base/po/zh_Hans/base.po
 echo -e "msgstr \"控制\"" >> feeds/luci/modules/luci-base/po/zh_Hans/base.po
 
@@ -139,9 +139,9 @@ date=`date +%m.%d.%Y`
 sed -i -e "/\(# \)\?REVISION:=/c\REVISION:=$date" -e '/VERSION_CODE:=/c\VERSION_CODE:=$(REVISION)' include/version.mk
 
 # 更改 banner
-# rm -rf package/base-files/files/etc/banner
-# cp -af feeds/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
-# cp -af feeds/istoreos_ipk/patch/banner package/base-files/files/etc/
+rm -rf package/base-files/files/etc/banner
+cp -af feeds/package/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
+cp -af feeds/package/istoreos_ipk/patch/banner package/base-files/files/etc/
 
 PKG_PATH="$GITHUB_WORKSPACE/openwrt/package/"
 
