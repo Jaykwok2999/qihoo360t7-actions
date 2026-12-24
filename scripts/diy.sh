@@ -99,8 +99,8 @@ date=`date +%m.%d.%Y`
 sed -i -e "/\(# \)\?REVISION:=/c\REVISION:=$date" -e '/VERSION_CODE:=/c\VERSION_CODE:=$(REVISION)' include/version.mk
 
 # 更改 banner
-#rm -rf package/base-files/files/etc/banner
-#cp -af package/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
-#cp -af package/istoreos_ipk/patch/banner package/base-files/files/etc/
+rm -rf package/base-files/files/etc/banner
+cp -af package/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/files/etc/
+cp -af package/istoreos_ipk/patch/banner package/base-files/files/etc/
 
 PKG_PATH="$GITHUB_WORKSPACE/openwrt/package/"
