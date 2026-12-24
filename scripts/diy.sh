@@ -3,6 +3,13 @@
 # Runs after the build config is copied and before "make defconfig".
 set -eu
 
+printf '\nsrc-git nas_packages https://github.com/linkease/nas-packages.git;master\n' >> feeds.conf.default
+printf '\nsrc-git nas_packages_luci https://github.com/linkease/nas-packages-luci.git;main\n' >> feeds.conf.default
+printf '\nsrc-git istoreos_ipk https://github.com/Jaykwok2999/istoreos-ipk.git;main\n' >> feeds.conf.default
+printf '\nsrc-git third https://github.com/jjm2473/openwrt-third.git;main\n' >> feeds.conf.default
+printf '\nsrc-git store https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
+
+
 #修改默认主机名
 sed -i "s/hostname='.*'/hostname='OpenWrt'/g" ./package/base-files/files/bin/config_generate
 sed -i "s/ImmortalWrt/OpenWrt/g" ./include/version.mk
