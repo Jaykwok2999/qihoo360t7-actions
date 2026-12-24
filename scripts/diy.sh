@@ -3,11 +3,11 @@
 # Runs after the build config is copied and before "make defconfig".
 set -eu
 
-printf '\nsrc-git nas_packages https://github.com/linkease/nas-packages.git;master\n' >> feeds.conf.default
-printf '\nsrc-git nas_packages_luci https://github.com/linkease/nas-packages-luci.git;main\n' >> feeds.conf.default
-printf '\nsrc-git istoreos_ipk https://github.com/Jaykwok2999/istoreos-ipk.git;main\n' >> feeds.conf.default
-printf '\nsrc-git third https://github.com/jjm2473/openwrt-third.git;main\n' >> feeds.conf.default
-printf '\nsrc-git store https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
+#printf '\nsrc-git nas_packages https://github.com/linkease/nas-packages.git;master\n' >> feeds.conf.default
+#printf '\nsrc-git nas_packages_luci https://github.com/linkease/nas-packages-luci.git;main\n' >> feeds.conf.default
+#printf '\nsrc-git istoreos_ipk https://github.com/Jaykwok2999/istoreos-ipk.git;main\n' >> feeds.conf.default
+#printf '\nsrc-git third https://github.com/jjm2473/openwrt-third.git;main\n' >> feeds.conf.default
+#printf '\nsrc-git store https://github.com/linkease/istore.git;main\n' >> feeds.conf.default
 
 
 #修改默认主机名
@@ -108,8 +108,8 @@ function merge_package() {
 }
 
 
-rm -rf feeds/istoreos_ipk/luci-app-openclash
-git_sparse_clone dev https://github.com/vernesong/OpenClash luci-app-openclash
+#rm -rf feeds/package/istoreos_ipk/luci-app-openclash
+#git_sparse_clone dev https://github.com/vernesong/OpenClash luci-app-openclash
 
 
 # 更新 golang 26.x 版本
@@ -117,8 +117,8 @@ git_sparse_clone dev https://github.com/vernesong/OpenClash luci-app-openclash
 # git clone https://github.com/sbwml/packages_lang_golang -b 26.x feeds/packages/lang/golang
 
 # SSRP & Passwall
-git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
-cp -af feeds/istoreos_ipk/patch/un.svg package/luci-app-passwall/root/www/luci-static/passwall/flags/
+#git_sparse_clone main https://github.com/kiddin9/op-packages luci-app-passwall
+#cp -af feeds/package/istoreos_ipk/patch/un.svg package/luci-app-passwall/root/www/luci-static/passwall/flags/
 
 # NTP
 sed -i 's/0.openwrt.pool.ntp.org/ntp1.aliyun.com/g' package/base-files/files/bin/config_generate
@@ -144,3 +144,7 @@ sed -i -e "/\(# \)\?REVISION:=/c\REVISION:=$date" -e '/VERSION_CODE:=/c\VERSION_
 # cp -af feeds/istoreos_ipk/patch/banner package/base-files/files/etc/
 
 PKG_PATH="$GITHUB_WORKSPACE/openwrt/package/"
+
+
+./scripts/feeds update -a
+./scripts/feeds install -a
