@@ -80,5 +80,5 @@ cp -af package/istoreos_ipk/patch/OpenWrt/SNAPSHOT/banner package/base-files/fil
 cp -af package/istoreos_ipk/patch/banner package/base-files/files/etc/
 
 # 修改WiFi名称
-rm -rf files/etc/config/wireless
-cp -af package/istoreos_ipk/patch/diy/360t7/wireless files/etc/config/
+# rm -rf files/etc/config/wireless
+# cp -af package/istoreos_ipk/patch/diy/360t7/wireless files/etc/config/
