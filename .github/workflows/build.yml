@@ -145,7 +145,7 @@ jobs:
             --title "ImmortalWrt ${IWRT_VERSION} for 360T7 ($tag)" \
             --notes "Automated build of ImmortalWrt ${IWRT_VERSION} for Qihoo 360T7 (MT7981B).
 
-          - Default SSID: immortalwrt-360t7 (open network)
+          - Default SSID: OpenWrt_2.G (open network)
           - Default LAN: 192.168.5.1
           - LuCI + Aurora theme, DAWN installed (disabled)
           - 802.11r/k/v ready (configure with 360t7-ap-setup)"
