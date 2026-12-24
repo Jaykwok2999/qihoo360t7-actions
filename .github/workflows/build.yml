@@ -81,7 +81,6 @@ jobs:
           for sym in \
             CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7 \
             CONFIG_PACKAGE_luci \
-            CONFIG_PACKAGE_luci-theme-argon \
             CONFIG_PACKAGE_luci-app-dawn \
             CONFIG_PACKAGE_dawn \
             CONFIG_PACKAGE_wpad-openssl
