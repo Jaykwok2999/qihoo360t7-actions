@@ -3,9 +3,6 @@
 # Runs after the build config is copied and before "make defconfig".
 set -eu
 
-# 修改默认IP
-sed -i 's/192.168.1.1/192.168.5.1/g' package/base-files/files/bin/config_generate
-
 #修改默认主机名
 sed -i "s/hostname='.*'/hostname='OpenWrt'/g" ./package/base-files/files/bin/config_generate
 
@@ -27,7 +24,9 @@ sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci-n
 ##加入作者信息
 sed -i "s/DISTRIB_REVISION='*.*'/DISTRIB_REVISION=' By JayKwok'/g" package/base-files/files/etc/openwrt_release
 
-# Default LAN management address.
+# 修改默认IP
+sed -i 's/192.168.1.1/192.168.5.1/g' package/base-files/files/bin/config_generate
+
 sed -i 's/192\.168\.1\.1/192.168.5.1/g' package/base-files/files/bin/config_generate
 
 # Sanity check: the replacement must have happened.
