@@ -105,6 +105,13 @@ function merge_package() {
 }
 
 
+# 添加额外插件
+git clone https://github.com/Jaykwok2999/istoreos-ipk package/istoreos_ipk
+git clone https://github.com/linkease/istore package/istore
+git clone https://github.com/jjm2473/openwrt-third package/third
+git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages package/passwall_packages
+
+
 # NTP
 sed -i 's/0.openwrt.pool.ntp.org/ntp1.aliyun.com/g' package/base-files/files/bin/config_generate
 sed -i 's/1.openwrt.pool.ntp.org/ntp2.aliyun.com/g' package/base-files/files/bin/config_generate
