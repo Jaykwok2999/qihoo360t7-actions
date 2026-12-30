@@ -71,6 +71,8 @@ jobs:
           cp configs/360t7.config openwrt/.config
           chmod +x scripts/diy.sh
           ( cd openwrt && ../scripts/diy.sh )
+          chmod +x scripts/fix-libffi-makefile.py
+          ( cd openwrt && ../scripts/fix-libffi-makefile.py )
           make -C openwrt defconfig
 
       - name: Verify build config
